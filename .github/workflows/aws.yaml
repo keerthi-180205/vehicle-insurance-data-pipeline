@@ -52,6 +52,36 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
-      - name: Run Docker Image to serve users
+      - name: Replace the running container
+        env:
+          IMAGE: ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPO }}:latest
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
+          MONGODB_URL: ${{ secrets.MONGODB_URL }}
         run: |
-         docker run -d -e AWS_ACCESS_KEY_ID="${{ secrets.AWS_ACCESS_KEY_ID }}" -e AWS_SECRET_ACCESS_KEY="${{ secrets.AWS_SECRET_ACCESS_KEY }}" -e AWS_DEFAULT_REGION="${{ secrets.AWS_DEFAULT_REGION }}" -e MONGODB_URL="${{ secrets.MONGODB_URL }}" -p 5000:5000 "${{ steps.login-ecr.outputs.registry }}"/"${{ secrets.ECR_REPO }}":latest
+          # Pull first: if this fails, the current container keeps serving
+          docker pull "$IMAGE"
+
+          # Remove the previous deployment, including older unnamed containers on port 5000
+          docker rm -f vehicle-app 2>/dev/null || true
+          docker ps -q --filter publish=5000 | xargs -r docker rm -f
+
+          # "-e NAME" passes the value from the environment, so secrets stay out of the command line
+          docker run -d --name vehicle-app --restart unless-stopped -p 5000:5000 \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION -e MONGODB_URL \
+            "$IMAGE"
+
+      - name: Check that the app responds
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 5 --output /dev/null http://localhost:5000/; then
+              echo "App is up"
+              docker image prune -f
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "App did not respond on port 5000"
+          docker logs --tail 100 vehicle-app
+          exit 1

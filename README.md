@@ -97,7 +97,7 @@ Open <http://localhost:5000>. A model must already be in S3, so train first. The
 
 ## Deployment
 
-A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml), which builds the Docker image, pushes it to Amazon ECR, and runs it on a self-hosted runner on EC2.
+A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml), which builds the Docker image and pushes it to Amazon ECR. A self-hosted runner on EC2 then pulls the image, replaces the running container, and fails the run if the app does not respond on port 5000.
 
 1. Create an ECR repository and an EC2 instance with Docker installed.
 2. Register the instance as a self-hosted GitHub Actions runner.
@@ -132,7 +132,7 @@ A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml)
 - The app downloads the model from S3 for every prediction.
 - Training runs inside the web request, and the app has no authentication.
 - Each accepted model overwrites the previous one in S3.
-- Redeploying fails because the workflow does not stop the old container or pull the new image.
+- A deployment causes a short outage, and a failed one is not rolled back automatically.
 - Data validation does not check types, value ranges or missing values.
 - Dependencies are not version-pinned, and there are no automated tests.
 
