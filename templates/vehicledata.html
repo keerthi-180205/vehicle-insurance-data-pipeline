@@ -3,35 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DriveShield AI — Vehicle Insurance Prediction</title>
+    <title>AutoInsurance AI — Vehicle Insurance Prediction</title>
     <meta name="description" content="Predict customer purchase propensity for vehicle insurance using Machine Learning">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
 </head>
 <body>
+    <svg class="page-wave" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M120 0C230 20 260 110 380 120S540 90 600 150V0Z" fill="#cfe3c8" opacity="0.55"/>
+        <path d="M330 0C380 50 450 40 500 70S570 80 600 100V0Z" fill="#8dbd8b" opacity="0.6"/>
+    </svg>
+
     <div class="wrapper">
         <!-- Top Navigation / Header -->
         <header class="header-card">
+            <svg class="header-wave" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 120C90 110 120 60 210 45S330 20 400 0V120Z" fill="#dfeeda" opacity="0.55"/>
+                <path d="M110 120C180 105 230 75 300 70S370 55 400 40V120Z" fill="#cde3c9" opacity="0.5"/>
+            </svg>
             <div class="brand">
-                <div class="brand-icon">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    </svg>
-                </div>
+                <svg class="brand-logo" viewBox="0 0 64 68" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="shield-fill" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#2a8a4b"/>
+                            <stop offset="1" stop-color="#0a4423"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M32 2 59 12v21c0 17-11 28-27 33C16 61 5 50 5 33V12Z" fill="url(#shield-fill)" stroke="#5aa874" stroke-width="2" stroke-linejoin="round"/>
+                    <path transform="translate(13.6 12.5) scale(1.53)" fill="#fff" d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>
+                </svg>
                 <div class="brand-info">
-                    <h1>AutoInsure AI</h1>
+                    <h1>AutoInsurance AI</h1>
                     <p>Machine Learning Vehicle Insurance Prediction System</p>
                 </div>
             </div>
-            <div class="header-actions">
-                <a href="/train" class="btn-secondary" title="Retrain or update model pipeline" onclick="return confirm('Trigger model training pipeline? This might take a few minutes.')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="23 4 23 10 17 10"></polyline>
-                        <polyline points="1 20 1 14 7 14"></polyline>
-                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-                    </svg>
-                    Train Model
-                </a>
-            </div>
+            <a href="/train" class="btn-secondary" title="Retrain or update model pipeline" onclick="return confirm('Trigger model training pipeline? This might take a few minutes.')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                Train Model
+            </a>
         </header>
 
         <!-- Prediction Result Display -->
@@ -75,12 +87,12 @@
         <!-- Main Prediction Form -->
         <main class="main-card">
             <div class="form-header">
-                <div>
-                    <h2 class="form-title">Customer & Policy Attributes</h2>
+                <div class="form-heading">
+                    <h2 class="form-title">Customer &amp; Policy Attributes</h2>
                     <p class="form-subtitle">Enter customer information to predict vehicle insurance response</p>
                 </div>
                 <button type="button" class="sample-btn" id="load-sample-btn" onclick="fillSampleData()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                         <polyline points="14 2 14 8 20 8"></polyline>
                         <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -90,56 +102,28 @@
                 </button>
             </div>
 
+            <!-- Gender, Driving License and Vintage barely affect the model, so they are
+                 not asked here; app.py fills its default value for each. -->
             <form method="post" action="/" id="prediction-form">
                 <div class="sections-container">
-                    
+
                     <!-- Section 1: Customer Profile -->
-                    <div class="form-section">
-                        <div class="section-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="12" cy="7" r="4"></circle>
+                    <section class="form-section">
+                        <h3 class="section-label">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <circle cx="12" cy="7" r="4.6"></circle>
+                                <path d="M3.5 21.5c0-4.7 3.9-7.6 8.5-7.6s8.5 2.9 8.5 7.6z"></path>
                             </svg>
                             Driver Demographics
-                        </div>
+                        </h3>
                         <div class="fields-grid">
-                            <!-- Gender -->
-                            <div class="field-group">
-                                <label for="Gender">
-                                    Gender
-                                    <span class="field-hint">Driver gender</span>
-                                </label>
-                                <div class="input-container">
-                                    <select id="Gender" name="Gender" required>
-                                        <option value="Male" {% if form_data.get('Gender') in ['Male', '1'] %}selected{% endif %}>Male</option>
-                                        <option value="Female" {% if form_data.get('Gender') in ['Female', '0'] %}selected{% endif %}>Female</option>
-                                    </select>
-                                </div>
-                            </div>
-
                             <!-- Age -->
                             <div class="field-group">
                                 <label for="Age">
                                     Age
-                                    <span class="field-hint">18 - 85 years</span>
+                                    <span class="field-hint">18 – 85 years</span>
                                 </label>
-                                <div class="input-container">
-                                    <input type="number" id="Age" name="Age" min="18" max="100" placeholder="e.g. 35" value="{{ form_data.get('Age', '') }}" required>
-                                </div>
-                            </div>
-
-                            <!-- Driving License -->
-                            <div class="field-group">
-                                <label for="Driving_License">
-                                    Driving License
-                                    <span class="field-hint">License possession</span>
-                                </label>
-                                <div class="input-container">
-                                    <select id="Driving_License" name="Driving_License" required>
-                                        <option value="Yes" {% if form_data.get('Driving_License') in ['Yes', '1', None] %}selected{% endif %}>Yes (Has Valid License)</option>
-                                        <option value="No" {% if form_data.get('Driving_License') in ['No', '0'] %}selected{% endif %}>No (No License)</option>
-                                    </select>
-                                </div>
+                                <input type="number" id="Age" name="Age" min="18" max="100" placeholder="e.g. 35" value="{{ form_data.get('Age', '') }}" required>
                             </div>
 
                             <!-- Region Code -->
@@ -148,35 +132,31 @@
                                     Region Code
                                     <span class="field-hint">Geographic code</span>
                                 </label>
-                                <div class="input-container">
-                                    <input type="number" step="1" id="Region_Code" name="Region_Code" placeholder="e.g. 28" value="{{ form_data.get('Region_Code', '') }}" required>
-                                </div>
+                                <input type="number" step="1" id="Region_Code" name="Region_Code" placeholder="e.g. 28" value="{{ form_data.get('Region_Code', '') }}" required>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
                     <!-- Section 2: Policy & Coverage History -->
-                    <div class="form-section">
-                        <div class="section-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                                <line x1="1" y1="10" x2="23" y2="10"></line>
+                    <section class="form-section accent-orange">
+                        <h3 class="section-label">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 1.8 20.5 5v6.2c0 5.3-3.6 9.4-8.5 11-4.9-1.6-8.5-5.7-8.5-11V5z" fill="#f2951c"></path>
+                                <path d="m8.2 11.8 2.7 2.7 5-5.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
                             </svg>
-                            Policy & Insurance Profile
-                        </div>
-                        <div class="fields-grid">
+                            Policy &amp; Insurance Profile
+                        </h3>
+                        <div class="fields-grid three">
                             <!-- Previously Insured -->
                             <div class="field-group">
                                 <label for="Previously_Insured">
                                     Previously Insured
                                     <span class="field-hint">Active vehicle policy</span>
                                 </label>
-                                <div class="input-container">
-                                    <select id="Previously_Insured" name="Previously_Insured" required>
-                                        <option value="No" {% if form_data.get('Previously_Insured') in ['No', '0', None] %}selected{% endif %}>No (Currently Uninsured)</option>
-                                        <option value="Yes" {% if form_data.get('Previously_Insured') in ['Yes', '1'] %}selected{% endif %}>Yes (Already Insured)</option>
-                                    </select>
-                                </div>
+                                <select id="Previously_Insured" name="Previously_Insured" required>
+                                    <option value="No" {% if form_data.get('Previously_Insured') in ['No', '0', None] %}selected{% endif %}>No (Currently Uninsured)</option>
+                                    <option value="Yes" {% if form_data.get('Previously_Insured') in ['Yes', '1'] %}selected{% endif %}>Yes (Already Insured)</option>
+                                </select>
                             </div>
 
                             <!-- Annual Premium -->
@@ -185,9 +165,7 @@
                                     Annual Premium (₹)
                                     <span class="field-hint">Policy cost</span>
                                 </label>
-                                <div class="input-container">
-                                    <input type="number" step="100" id="Annual_Premium" name="Annual_Premium" placeholder="e.g. 32000" value="{{ form_data.get('Annual_Premium', '') }}" required>
-                                </div>
+                                <input type="number" min="0" step="any" id="Annual_Premium" name="Annual_Premium" placeholder="e.g. 32000" value="{{ form_data.get('Annual_Premium', '') }}" required>
                             </div>
 
                             <!-- Policy Sales Channel -->
@@ -196,32 +174,19 @@
                                     Sales Channel
                                     <span class="field-hint">Outreach channel code</span>
                                 </label>
-                                <div class="input-container">
-                                    <input type="number" step="1" id="Policy_Sales_Channel" name="Policy_Sales_Channel" placeholder="e.g. 152" value="{{ form_data.get('Policy_Sales_Channel', '') }}" required>
-                                </div>
-                            </div>
-
-                            <!-- Vintage -->
-                            <div class="field-group">
-                                <label for="Vintage">
-                                    Customer Vintage
-                                    <span class="field-hint">Days with company</span>
-                                </label>
-                                <div class="input-container">
-                                    <input type="number" step="1" id="Vintage" name="Vintage" placeholder="e.g. 180" value="{{ form_data.get('Vintage', '') }}" required>
-                                </div>
+                                <input type="number" step="1" id="Policy_Sales_Channel" name="Policy_Sales_Channel" placeholder="e.g. 152" value="{{ form_data.get('Policy_Sales_Channel', '') }}" required>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
                     <!-- Section 3: Vehicle Information -->
-                    <div class="form-section">
-                        <div class="section-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M5 17h14M5 17a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2M5 17l1.5 3h11l1.5-3M7 9l2-4h6l2 4"></path>
+                    <section class="form-section">
+                        <h3 class="section-label">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"></path>
                             </svg>
                             Vehicle Status
-                        </div>
+                        </h3>
                         <div class="fields-grid">
                             <!-- Vehicle Age -->
                             <div class="field-group">
@@ -229,13 +194,11 @@
                                     Vehicle Age
                                     <span class="field-hint">Age of vehicle</span>
                                 </label>
-                                <div class="input-container">
-                                    <select id="Vehicle_Age" name="Vehicle_Age" required>
-                                        <option value="< 1 Year" {% if form_data.get('Vehicle_Age') == '< 1 Year' or form_data.get('Vehicle_Age_lt_1_Year') == '1' %}selected{% endif %}>&lt; 1 Year (New)</option>
-                                        <option value="1 - 2 Years" {% if form_data.get('Vehicle_Age') == '1 - 2 Years' or (form_data.get('Vehicle_Age_lt_1_Year') == '0' and form_data.get('Vehicle_Age_gt_2_Years') == '0') %}selected{% endif %}>1 - 2 Years (Standard)</option>
-                                        <option value="> 2 Years" {% if form_data.get('Vehicle_Age') == '> 2 Years' or form_data.get('Vehicle_Age_gt_2_Years') == '1' %}selected{% endif %}>&gt; 2 Years (Older)</option>
-                                    </select>
-                                </div>
+                                <select id="Vehicle_Age" name="Vehicle_Age" required>
+                                    <option value="< 1 Year" {% if form_data.get('Vehicle_Age') == '< 1 Year' or form_data.get('Vehicle_Age_lt_1_Year') == '1' %}selected{% endif %}>&lt; 1 Year (New)</option>
+                                    <option value="1 - 2 Years" {% if form_data.get('Vehicle_Age') == '1 - 2 Years' or (form_data.get('Vehicle_Age_lt_1_Year') == '0' and form_data.get('Vehicle_Age_gt_2_Years') == '0') %}selected{% endif %}>1 - 2 Years (Standard)</option>
+                                    <option value="> 2 Years" {% if form_data.get('Vehicle_Age') == '> 2 Years' or form_data.get('Vehicle_Age_gt_2_Years') == '1' %}selected{% endif %}>&gt; 2 Years (Older)</option>
+                                </select>
                             </div>
 
                             <!-- Vehicle Damage -->
@@ -244,45 +207,64 @@
                                     Prior Vehicle Damage
                                     <span class="field-hint">Past damage record</span>
                                 </label>
-                                <div class="input-container">
-                                    <select id="Vehicle_Damage" name="Vehicle_Damage" required>
-                                        <option value="Yes" {% if form_data.get('Vehicle_Damage') in ['Yes', '1'] or form_data.get('Vehicle_Damage_Yes') == '1' %}selected{% endif %}>Yes (Has Prior Damage)</option>
-                                        <option value="No" {% if form_data.get('Vehicle_Damage') in ['No', '0'] or form_data.get('Vehicle_Damage_Yes') == '0' %}selected{% endif %}>No (Accident Free)</option>
-                                    </select>
-                                </div>
+                                <select id="Vehicle_Damage" name="Vehicle_Damage" required>
+                                    <option value="Yes" {% if form_data.get('Vehicle_Damage') in ['Yes', '1'] or form_data.get('Vehicle_Damage_Yes') == '1' %}selected{% endif %}>Yes (Has Prior Damage)</option>
+                                    <option value="No" {% if form_data.get('Vehicle_Damage') in ['No', '0'] or form_data.get('Vehicle_Damage_Yes') == '0' %}selected{% endif %}>No (Accident Free)</option>
+                                </select>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
                 </div>
 
                 <div class="form-actions">
                     <button type="submit" class="btn-primary" id="predict-btn">
+                        <svg class="spark" viewBox="0 0 24 24" fill="#f7c64a" aria-hidden="true">
+                            <path d="M11 3c.9 5.4 3.6 8.1 9 9-5.4.9-8.1 3.6-9 9-.9-5.4-3.6-8.1-9-9 5.4-.9 8.1-3.6 9-9z"></path>
+                            <path d="M19.5 1.5c.3 1.9 1.2 2.8 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.2 2.7-1.1 3-3z"></path>
+                        </svg>
                         <span>Predict Purchase Intent</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <line x1="5" y1="12" x2="19" y2="12"></line>
                             <polyline points="12 5 19 12 12 19"></polyline>
                         </svg>
                     </button>
                 </div>
             </form>
-        </main>
 
-        <footer>
-            AutoInsure AI • Vehicle Insurance Propensity Prediction Pipeline
-        </footer>
+            <svg class="scene" viewBox="0 0 520 120" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+                <path d="M0 22C70 40 90 82 190 88S350 105 520 120H0Z" fill="#d9ead3"/>
+                <g fill="#cddfcb" opacity="0.8">
+                    <rect x="150" y="62" width="18" height="46"/>
+                    <rect x="172" y="48" width="24" height="60"/>
+                    <rect x="200" y="22" width="34" height="86" rx="2"/>
+                    <rect x="240" y="40" width="26" height="68"/>
+                    <rect x="272" y="70" width="22" height="38"/>
+                    <rect x="300" y="58" width="30" height="50"/>
+                    <rect x="336" y="76" width="18" height="32"/>
+                    <rect x="358" y="64" width="26" height="44"/>
+                </g>
+                <path d="M0 62C60 82 110 108 230 108S380 114 520 120H0Z" fill="#a9cfa4" opacity="0.65"/>
+                <path d="M0 98C40 116 90 111 200 111S340 117 420 120H20C8 118 2 110 0 98Z" fill="#2e7d46"/>
+                <g fill="#0f4d2a">
+                    <path d="M50 100c0-7 4-10 12-12l14-3c8-9 15-13 28-13 14 0 23 5 31 14 15 2 23 5 24 13l1 7c0 3-2 4-5 4H54c-3 0-5-2-5-5z"/>
+                    <path d="M83 86c6-7 11-9 19-9v10zM108 77c9 0 15 3 21 10h-21z" fill="#cfe5cb"/>
+                    <circle cx="74" cy="106" r="11" stroke="#e9f3e6" stroke-width="3"/>
+                    <circle cx="137" cy="106" r="11" stroke="#e9f3e6" stroke-width="3"/>
+                    <circle cx="74" cy="106" r="3.5" fill="#e9f3e6"/>
+                    <circle cx="137" cy="106" r="3.5" fill="#e9f3e6"/>
+                </g>
+            </svg>
+        </main>
     </div>
 
     <script>
         function fillSampleData() {
-            document.getElementById('Gender').value = 'Male';
             document.getElementById('Age').value = '42';
-            document.getElementById('Driving_License').value = 'Yes';
             document.getElementById('Region_Code').value = '28';
             document.getElementById('Previously_Insured').value = 'No';
             document.getElementById('Annual_Premium').value = '34500';
             document.getElementById('Policy_Sales_Channel').value = '152';
-            document.getElementById('Vintage').value = '185';
             document.getElementById('Vehicle_Age').value = '1 - 2 Years';
             document.getElementById('Vehicle_Damage').value = 'Yes';
         }
