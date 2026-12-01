@@ -1,243 +1,152 @@
-# MLOps Project - Vehicle Insurance Data Pipeline
+# Vehicle Insurance Response Prediction — MLOps Pipeline
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#mlops-project---vehicle-insurance-data-pipeline)
+Predicts whether a customer is likely to be interested in buying vehicle insurance. The project covers the full path from data in MongoDB to a trained model in AWS S3, served by a FastAPI web app and deployed to EC2 with GitHub Actions.
 
-Welcome to this MLOps project, designed to demonstrate a robust pipeline for managing vehicle insurance data. This project aims to impress recruiters and visitors by showcasing the various tools, techniques, services, and features that go into building and deploying a machine learning pipeline for real-world data management. Follow along to learn about project setup, data processing, model deployment, and CI/CD automation!
+## Results
 
----
+Dataset: 381,109 customer records, of which 12.3% responded positively. The metrics below come from a local training run, measured on a test set of 95,298 rows that is never used for training or tuning.
 
-## 📁 Project Setup and Structure
+| Metric | Tuned threshold (0.75) | Default threshold (0.50) |
+|---|---|---|
+| F1 | **0.451** | 0.426 |
+| Precision | 0.317 | 0.276 |
+| Recall | 0.782 | 0.932 |
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-project-setup-and-structure)
+ROC-AUC is 0.851 (it does not depend on the threshold).
 
-### Step 1: Project Template
+At the tuned threshold the model finds about 78% of interested customers, and the customers it flags respond about 2.6 times as often as average. Accuracy is not reported because predicting "no" for everyone would already score about 88%.
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-1-project-template)
+## How it works
 
-- Start by executing the `template.py` file to create the initial project template, which includes the required folder structure and placeholder files.
+```mermaid
+flowchart LR
+    A[(MongoDB)] --> B[Ingestion]
+    B --> C[Validation]
+    C --> D[Transformation]
+    D --> E[Training]
+    E --> F[Evaluation]
+    F -->|accepted| G[(S3 model)]
+    G --> H[FastAPI app]
+```
 
-### Step 2: Package Management
+| Stage | What it does |
+|---|---|
+| Ingestion | Exports the MongoDB collection and splits it into training (about 75%) and test (about 25%) data |
+| Validation | Checks the number of columns and that the required columns are present |
+| Transformation | Encodes categories, holds out 20% of the training data for validation, scales numeric features, and applies SMOTEENN to the remaining training data |
+| Training | Trains a random forest, picks the decision threshold with the best validation F1, and fails the run if that F1 is below 0.35 |
+| Evaluation | Scores the new model and the current S3 model on the same test set |
+| Push | Uploads the new model to S3 if it was accepted |
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-2-package-management)
+### Evaluation rules
 
-- Write the setup for importing local packages in `setup.py` and `pyproject.toml` files.
-- **Tip**: Learn more about these files from `crashcourse.txt`.
+- **Fixed test set.** Each row is assigned to training or test by a hash of its feature values. A row stays on the same side in every run, even after new data is added, and identical rows never appear on both sides.
+- **No resampled evaluation data.** Only training data is resampled. Validation and test data keep the real class balance.
+- **Promotion gate.** A new model replaces the current one only if its F1 is more than 0.02 higher. If there is no current model, the new one is accepted.
+- **Fail closed.** If S3 cannot be checked, the run stops instead of promoting the new model.
 
-### Step 3: Virtual Environment and Dependencies
+## Tech stack
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-3-virtual-environment-and-dependencies)
+Python 3.10, scikit-learn, imbalanced-learn, pandas, FastAPI, MongoDB Atlas, AWS (S3, ECR, EC2), Docker and GitHub Actions.
 
-- Create a virtual environment and install required dependencies from `requirements.txt`:
-  ```
-  conda create -n vehicle python=3.10 -y
-  conda activate vehicle
-  pip install -r requirements.txt
-  ```
-  **svg**
-- Verify the local packages by running:
-  ```
-  pip list
-  ```
-  **svg**
+## Getting started
 
----
+### 1. Install
 
-## 📊 MongoDB Setup and Data Management
+```bash
+conda create -n vehicle python=3.10 -y
+conda activate vehicle
+pip install -r requirements.txt
+```
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-mongodb-setup-and-data-management)
+### 2. Load the data into MongoDB
 
-### Step 4: MongoDB Atlas Configuration
+1. Create a MongoDB Atlas cluster and a database user. Under network access, allow only the IP addresses that need to connect.
+2. Open `notebook/mongoDB_demo.ipynb`, set `CONNECTION_URL`, and run it. It loads `notebook/data.csv` into the `Proj1-Data` collection of the `Proj1` database.
+3. Clear `CONNECTION_URL` and the cell outputs before committing. Never commit credentials.
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-4-mongodb-atlas-configuration)
+### 3. Set up AWS
 
-1. Sign up for [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) and create a new project.
-2. Set up a free M0 cluster, configure the username and password, and allow access from any IP address (`0.0.0.0/0`).
-3. Retrieve the MongoDB connection string for Python and save it (replace `<password>` with your password).
+1. Create a private S3 bucket in `us-east-1`, with **Block all public access** turned on. The app loads a pickled model from this bucket, so only trusted users should be able to write to it.
+2. Set `MODEL_BUCKET_NAME` in `src/constants/__init__.py` to your bucket name.
+3. Create an IAM user whose permissions are limited to that bucket (and to your ECR repository, for deployment).
 
-### Step 5: Pushing Data to MongoDB
+### 4. Set environment variables
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-5-pushing-data-to-mongodb)
+```bash
+export MONGODB_URL="mongodb+srv://<username>:<password>@<cluster-url>/"
+export AWS_ACCESS_KEY_ID="<access-key-id>"
+export AWS_SECRET_ACCESS_KEY="<secret-access-key>"
+```
 
-1. Create a folder named `notebook`, add the dataset, and create a notebook file `mongoDB_demo.ipynb`.
-2. Use the notebook to push data to the MongoDB database.
-3. Verify the data in MongoDB Atlas under Database > Browse Collections.
+### 5. Train
 
----
+```bash
+python demo.py
+```
 
-## 📝 Logging, Exception Handling, and EDA
+Each run writes its intermediate files to `artifact/<timestamp>/` and its logs to `logs/`.
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-logging-exception-handling-and-eda)
+### 6. Run the web app
 
-### Step 6: Set Up Logging and Exception Handling
+```bash
+python app.py
+```
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-6-set-up-logging-and-exception-handling)
+Open <http://localhost:5000>. A model must already be in S3, so train first. The **Train Model** button (the `/train` route) runs the same pipeline.
 
-- Create logging and exception handling modules. Test them on a demo file `demo.py`.
+## Deployment
 
-### Step 7: Exploratory Data Analysis (EDA) and Feature Engineering
+A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml), which builds the Docker image, pushes it to Amazon ECR, and runs it on a self-hosted runner on EC2.
 
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-7-exploratory-data-analysis-eda-and-feature-engineering)
-
-- Analyze and engineer features in the `EDA` and `Feature Engg` notebook for further processing in the pipeline.
-
----
-
-## 📥 Data Ingestion
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-data-ingestion)
-
-### Step 8: Data Ingestion Pipeline
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-8-data-ingestion-pipeline)
-
-- Define MongoDB connection functions in `configuration.mongo_db_connections.py`.
-- Develop data ingestion components in the `data_access` and `components.data_ingestion.py` files to fetch and transform data.
-- Update `entity/config_entity.py` and `entity/artifact_entity.py` with relevant ingestion configurations.
-- Run `demo.py` after setting up MongoDB connection as an environment variable.
-
-### Setting Environment Variables
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#setting-environment-variables)
-
-- Set MongoDB URL:
-  ```
-  # For Bash
-  export MONGODB_URL="mongodb+srv://<username>:<password>...."
-  # For Powershell
-  $env:MONGODB_URL = "mongodb+srv://<username>:<password>...."
-  ```
-  **svg**
-- **Note**: On Windows, you can also set environment variables through the system settings.
-
----
-
-## 🔍 Data Validation, Transformation & Model Training
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-data-validation-transformation--model-training)
-
-### Step 9: Data Validation
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-9-data-validation)
-
-- Define schema in `config.schema.yaml` and implement data validation functions in `utils.main_utils.py`.
-
-### Step 10: Data Transformation
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-10-data-transformation)
-
-- Implement data transformation logic in `components.data_transformation.py` and create `estimator.py` in the `entity` folder.
-
-### Step 11: Model Training
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-11-model-training)
-
-- Define and implement model training steps in `components.model_trainer.py` using code from `estimator.py`.
-
----
-
-## 🌐 AWS Setup for Model Evaluation & Deployment
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-aws-setup-for-model-evaluation--deployment)
-
-### Step 12: AWS Setup
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-12-aws-setup)
-
-1. Log in to the AWS console, create an IAM user, and grant `AdministratorAccess`.
-2. Set AWS credentials as environment variables.
-   ```
-   # For Bash
-   export AWS_ACCESS_KEY_ID="YOUR_AWS_ACCESS_KEY_ID"
-   export AWS_SECRET_ACCESS_KEY="YOUR_AWS_SECRET_ACCESS_KEY"
-   ```
-   **svg**
-3. Configure S3 Bucket and add access keys in `constants.__init__.py`.
-
-### Step 13: Model Evaluation and Pushing to S3
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-13-model-evaluation-and-pushing-to-s3)
-
-- Create an S3 bucket named `my-model-mlopsproj` in the `us-east-1` region.
-- Develop code to push/pull models to/from the S3 bucket in `src.aws_storage` and `entity/s3_estimator.py`.
-
----
-
-## 🚀 Model Evaluation, Model Pusher, and Prediction Pipeline
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-model-evaluation-model-pusher-and-prediction-pipeline)
-
-### Step 14: Model Evaluation & Model Pusher
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-14-model-evaluation--model-pusher)
-
-- Implement model evaluation and deployment components.
-- Create `Prediction Pipeline` and set up `app.py` for API integration.
-
-### Step 15: Static and Template Directory
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-15-static-and-template-directory)
-
-- Add `static` and `template` directories for web UI.
-
----
-
-## 🔄 CI/CD Setup with Docker, GitHub Actions, and AWS
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-cicd-setup-with-docker-github-actions-and-aws)
-
-### Step 16: Docker and GitHub Actions
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-16-docker-and-github-actions)
-
-1. Create `Dockerfile` and `.dockerignore`.
-2. Set up GitHub Actions with AWS authentication by creating secrets in GitHub for:
-   - `AWS_ACCESS_KEY_ID`
-   - `AWS_SECRET_ACCESS_KEY`
-   - `AWS_DEFAULT_REGION`
-   - `ECR_REPO`
-
-### Step 17: AWS EC2 and ECR
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-17-aws-ec2-and-ecr)
-
-1. Set up an EC2 instance for deployment.
-2. Install Docker on the EC2 machine.
-3. Connect EC2 as a self-hosted runner on GitHub.
-
-### Step 18: Final Steps
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#step-18-final-steps)
-
-1. Open the 5080 port on the EC2 instance.
-2. Access the deployed app by visiting `http://<public_ip>:5080`.
-
----
-
-## 🛠️ Additional Resources
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#%EF%B8%8F-additional-resources)
-
-- **Crash Course on setup.py and pyproject.toml**: See `crashcourse.txt` for details.
-- **GitHub Secrets**: Manage secrets for secure CI/CD pipelines.
-
----
-
-## 🎯 Project Workflow Summary
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-project-workflow-summary)
-
-1. **Data Ingestion** ➔ **Data Validation** ➔ **Data Transformation**
-2. **Model Training** ➔ **Model Evaluation** ➔ **Model Deployment**
-3. **CI/CD Automation** with GitHub Actions, Docker, AWS EC2, and ECR
-
----
-
-## 💬 Connect
-
-[svg](https://github.com/vikashishere/YT-MLops-Proj1/tree/main#-connect)
-
-If you found this project helpful or have any questions, feel free to reach out!
-
----
-
-This README provides a structured walkthrough of the MLOps project, showcasing the end-to-end pipeline, cloud integration, CI/CD setup, and robust data handling capabilities.
+1. Create an ECR repository and an EC2 instance with Docker installed.
+2. Register the instance as a self-hosted GitHub Actions runner.
+3. Add these repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `ECR_REPO`, `MONGODB_URL`.
+4. Allow inbound traffic on port 5000 only from trusted addresses, because the app has no authentication.
+
+## Project structure
+
+```
+.
+├── app.py                  FastAPI app
+├── demo.py                 Runs the training pipeline
+├── config/schema.yaml      Expected columns and scaling settings
+├── src/
+│   ├── components/         One module per pipeline stage
+│   ├── pipline/            Training and prediction pipelines
+│   ├── entity/             Config, artifact and model classes
+│   ├── configuration/      MongoDB and AWS connections
+│   ├── cloud_storage/      S3 operations
+│   ├── data_access/        MongoDB export
+│   ├── constants/          Pipeline settings
+│   └── utils/              Shared helpers, including feature encoding and splitting
+├── templates/, static/     Web page
+├── notebook/               Dataset, exploration and MongoDB upload
+├── Dockerfile
+└── .github/workflows/      CI/CD
+```
+
+## Known limitations
+
+- The web form asks for 7 inputs. The model also uses Gender, Driving License and Vintage, which the app fills with fixed values (Male, Yes, 150), so every customer is scored as male.
+- The app downloads the model from S3 for every prediction.
+- Training runs inside the web request, and the app has no authentication.
+- Each accepted model overwrites the previous one in S3.
+- Redeploying fails because the workflow does not stop the old container or pull the new image.
+- Data validation does not check types, value ranges or missing values.
+- Dependencies are not version-pinned, and there are no automated tests.
+
+## Roadmap
+
+- Data drift detection with Evidently
+- Automatic retraining when drift exceeds a threshold
+- Model versioning with stored metrics
+- Fixes for the limitations above
+
+## Acknowledgements
+
+The project structure and initial pipeline are based on the [YT-MLops-Proj1](https://github.com/vikashishere/YT-MLops-Proj1) tutorial by Vikash Das.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
