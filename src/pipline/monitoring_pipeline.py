@@ -14,8 +14,8 @@ from src.pipline.training_pipeline import TrainPipeline
 
 
 class MonitoringPipeline:
-    def __init__(self, data_drift_config: DataDriftConfig = DataDriftConfig()):
-        self.data_drift_config = data_drift_config
+    def __init__(self, data_drift_config: Optional[DataDriftConfig] = None):
+        self.data_drift_config = data_drift_config or DataDriftConfig()
 
     def load_reference_data(self, reference_path: Optional[str] = None) -> DataFrame:
         """

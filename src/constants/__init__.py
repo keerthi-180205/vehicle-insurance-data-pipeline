@@ -92,5 +92,10 @@ DATA_DRIFT_COLUMN_THRESHOLD: float = 0.1
 DATA_DRIFT_SHARE_THRESHOLD: float = 0.3
 
 
+# How often the web app checks S3 for a newer model
+MODEL_REFRESH_SECONDS: int = 300
+# Training through the web app is allowed only when this environment variable is set
+TRAIN_TOKEN_ENV_KEY = "TRAIN_TOKEN"
+
 APP_HOST = "0.0.0.0"
 APP_PORT = 5000

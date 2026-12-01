@@ -145,6 +145,24 @@ body {
   transform: translateY(-1px);
 }
 
+.btn-secondary {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.notice {
+  background: var(--green-100);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-sm);
+  color: var(--green-900);
+  font-weight: 600;
+  padding: 12px 18px;
+}
+
+.result-card ul {
+  padding-left: 18px;
+}
+
 /* Result banner */
 .result-card {
   padding: 20px 26px;

@@ -132,16 +132,38 @@ Each run writes its intermediate files to `artifact/<timestamp>/` and its logs t
 python app.py
 ```
 
-Open <http://localhost:5000>. A model must already be in S3, so train first. The **Train Model** button (the `/train` route) runs the same pipeline.
+Open <http://localhost:5000>. A model must already be in S3, so train first. The app loads the model when it starts and keeps it in memory. About every five minutes, when predictions are being made, it checks S3 for a newer model and downloads it in the background while the current one keeps answering.
+
+| Route | What it does |
+|---|---|
+| `GET /` and `POST /` | Web form and its result |
+| `POST /predict` | Prediction as JSON |
+| `GET /health` | Reports that the app is running |
+| `POST /train` | Starts training in the background; needs a token |
+| `GET /train/status` | State of the latest training run started from the app |
+
+Example request:
+
+```bash
+curl -X POST http://localhost:5000/predict -H "Content-Type: application/json" -d '{"Age": 42, "Region_Code": 28, "Previously_Insured": "No", "Annual_Premium": 34500, "Policy_Sales_Channel": 152, "Vehicle_Age": "1 - 2 Years", "Vehicle_Damage": "Yes"}'
+```
+
+Input is validated, and invalid requests get status 422. `Gender`, `Driving_License` and `Vintage` are optional.
+
+Training from the web app is disabled by default. To enable it, set a long random value as `TRAIN_TOKEN` before starting the app. The **Train Model** button asks for this value, and API clients send it in the `X-Train-Token` header.
+
+```bash
+export TRAIN_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
 
 ## Deployment
 
-A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml), which builds the Docker image and pushes it to Amazon ECR. A self-hosted runner on EC2 then pulls the image, replaces the running container, and fails the run if the app does not respond on port 5000.
+A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml), which builds the Docker image and pushes it to Amazon ECR. A self-hosted runner on EC2 then pulls the image, replaces the running container, and fails the run if the app does not respond at `/health` on port 5000.
 
 1. Create an ECR repository and an EC2 instance with Docker installed.
 2. Register the instance as a self-hosted GitHub Actions runner.
-3. Add these repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `ECR_REPO`, `MONGODB_URL`.
-4. Allow inbound traffic on port 5000 only from trusted addresses, because the app has no authentication.
+3. Add these repository secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `ECR_REPO`, `MONGODB_URL`. Add `TRAIN_TOKEN` only if you want to train from the deployed app.
+4. Allow inbound traffic on port 5000 only from trusted addresses. The app serves plain HTTP, and predictions need no sign-in.
 
 ## Project structure
 
@@ -170,8 +192,8 @@ A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml)
 ## Known limitations
 
 - The web form asks for 7 inputs. The model also uses Gender, Driving License and Vintage, which the app fills with fixed values (Male, Yes, 150), so every customer is scored as male.
-- The app downloads the model from S3 for every prediction.
-- Training runs inside the web request, and the app has no authentication.
+- Predictions need no sign-in, and the app serves plain HTTP, so a training token sent to a remote server is not encrypted.
+- Training started from the app runs on the same server, and its status is lost when the app restarts.
 - Each accepted model overwrites the previous one in S3.
 - A deployment causes a short outage, and a failed one is not rolled back automatically.
 - Data validation does not check types, value ranges or missing values.

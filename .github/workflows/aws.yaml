@@ -57,6 +57,8 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
           MONGODB_URL: ${{ secrets.MONGODB_URL }}
+          # Optional: without this secret, training from the web app stays disabled
+          TRAIN_TOKEN: ${{ secrets.TRAIN_TOKEN }}
         run: |
           # Pull first: if this fails, the current container keeps serving
           docker pull "$IMAGE"
@@ -67,13 +69,13 @@ jobs:
 
           # "-e NAME" passes the value from the environment, so secrets stay out of the command line
           docker run -d --name vehicle-app --restart unless-stopped -p 5000:5000 \
-            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION -e MONGODB_URL \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION -e MONGODB_URL -e TRAIN_TOKEN \
             "$IMAGE"
 
       - name: Check that the app responds
         run: |
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --max-time 5 --output /dev/null http://localhost:5000/; then
+            if curl --fail --silent --max-time 5 --output /dev/null http://localhost:5000/health; then
               echo "App is up"
               docker image prune -f
               exit 0

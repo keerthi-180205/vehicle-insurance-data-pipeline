@@ -43,6 +43,15 @@ class SimpleStorageService:
         except Exception as e:
             raise MyException(e, sys)
 
+    def get_object_version(self, bucket_name: str, s3_key: str) -> str:
+        """
+        Returns the ETag of a file, which changes whenever the file's content changes.
+        """
+        try:
+            return self.s3_client.head_object(Bucket=bucket_name, Key=s3_key)["ETag"]
+        except Exception as e:
+            raise MyException(e, sys) from e
+
     @staticmethod
     def read_object(object_name: str, decode: bool = True, make_readable: bool = False) -> Union[StringIO, str]:
         """

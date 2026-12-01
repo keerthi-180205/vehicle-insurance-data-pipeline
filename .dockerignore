@@ -1,4 +1,7 @@
 artifact
+.git
+.claude
+.env
 venv
 env
 .gitignore

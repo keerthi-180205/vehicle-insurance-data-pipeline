@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AutoInsurance AI — Vehicle Insurance Prediction</title>
     <meta name="description" content="Predict customer purchase propensity for vehicle insurance using Machine Learning">
-    <link rel="stylesheet" href="/static/css/style.css?v=2">
+    <link rel="stylesheet" href="/static/css/style.css?v=3">
 </head>
 <body>
     <svg class="page-wave" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
@@ -36,15 +36,30 @@
                     <p>Machine Learning Vehicle Insurance Prediction System</p>
                 </div>
             </div>
-            <a href="/train" class="btn-secondary" title="Retrain or update model pipeline" onclick="return confirm('Trigger model training pipeline? This might take a few minutes.')">
+            <button type="button" class="btn-secondary" id="train-btn" title="Retrain or update model pipeline" onclick="startTraining()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="23 4 23 10 17 10"></polyline>
                     <polyline points="1 20 1 14 7 14"></polyline>
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
                 </svg>
                 Train Model
-            </a>
+            </button>
         </header>
+
+        <p class="notice" id="train-status" role="status" hidden></p>
+
+        {% if errors %}
+        <section class="result-card warning" id="form-errors" role="alert">
+            <div>
+                <div class="result-title">The prediction could not be made</div>
+                <ul class="result-desc">
+                    {% for error in errors %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+        {% endif %}
 
         <!-- Prediction Result Display -->
         {% if context %}
@@ -259,6 +274,43 @@
     </div>
 
     <script>
+        function showTrainStatus(message) {
+            const notice = document.getElementById('train-status');
+            notice.textContent = message;
+            notice.hidden = false;
+        }
+
+        async function followTraining() {
+            const status = await (await fetch('/train/status')).json();
+            if (status.state === 'running') {
+                showTrainStatus('Training is running. This takes a few minutes.');
+                setTimeout(followTraining, 5000);
+            } else if (status.state === 'succeeded') {
+                showTrainStatus(status.model_promoted
+                    ? 'Training finished. The new model is better and is now in use.'
+                    : 'Training finished. The new model was not better, so the current model stays.');
+            } else if (status.state === 'failed') {
+                showTrainStatus('Training failed. See the server logs for details.');
+            }
+        }
+
+        async function startTraining() {
+            const token = window.prompt('Enter the training token to start training:');
+            if (!token) {
+                return;
+            }
+            try {
+                const response = await fetch('/train', { method: 'POST', headers: { 'X-Train-Token': token } });
+                if (response.ok || response.status === 409) {
+                    await followTraining();
+                } else {
+                    showTrainStatus((await response.json()).detail);
+                }
+            } catch (error) {
+                showTrainStatus('Could not reach the server.');
+            }
+        }
+
         function fillSampleData() {
             document.getElementById('Age').value = '42';
             document.getElementById('Region_Code').value = '28';

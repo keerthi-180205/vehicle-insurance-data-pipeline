@@ -15,7 +15,8 @@ from src.entity.config_entity import (DataIngestionConfig,
                                           DataTransformationConfig,
                                           ModelTrainerConfig,
                                           ModelEvaluationConfig,
-                                          ModelPusherConfig)
+                                          ModelPusherConfig,
+                                          new_artifact_dir)
                                           
 from src.entity.artifact_entity import (DataIngestionArtifact,
                                             DataValidationArtifact,
@@ -28,10 +29,11 @@ from src.entity.artifact_entity import (DataIngestionArtifact,
 
 class TrainPipeline:
     def __init__(self):
-        self.data_ingestion_config = DataIngestionConfig()
-        self.data_validation_config = DataValidationConfig()
-        self.data_transformation_config = DataTransformationConfig()
-        self.model_trainer_config = ModelTrainerConfig()
+        artifact_dir = new_artifact_dir()  # every run gets its own folder
+        self.data_ingestion_config = DataIngestionConfig(artifact_dir)
+        self.data_validation_config = DataValidationConfig(artifact_dir)
+        self.data_transformation_config = DataTransformationConfig(artifact_dir)
+        self.model_trainer_config = ModelTrainerConfig(artifact_dir)
         self.model_evaluation_config = ModelEvaluationConfig()
         self.model_pusher_config = ModelPusherConfig()
 
