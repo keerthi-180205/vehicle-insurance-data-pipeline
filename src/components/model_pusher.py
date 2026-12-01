@@ -37,6 +37,11 @@ class ModelPusher:
             
             logging.info("Uploading new model to S3 bucket....")
             self.proj1_estimator.save_model(from_file=self.model_evaluation_artifact.trained_model_path)
+            # The drift reference always describes the data the production model was trained on
+            self.s3.upload_file(self.model_evaluation_artifact.reference_file_path,
+                                to_filename=self.model_pusher_config.s3_reference_key_path,
+                                bucket_name=self.model_pusher_config.bucket_name,
+                                remove=False)
             model_pusher_artifact = ModelPusherArtifact(bucket_name=self.model_pusher_config.bucket_name,
                                                         s3_model_path=self.model_pusher_config.s3_model_key_path)
 

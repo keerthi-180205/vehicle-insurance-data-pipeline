@@ -74,6 +74,23 @@ MODEL_EVALUATION_CHANGED_THRESHOLD_SCORE: float = 0.02
 MODEL_BUCKET_NAME = "my-model-mlopsproj-255229736561"
 MODEL_PUSHER_S3_KEY = "model-registry"
 
+"""
+Data Drift related constants start with DATA_DRIFT VAR NAME
+"""
+DATA_DRIFT_DIR_NAME: str = "data_drift"
+DATA_DRIFT_REPORT_FILE_NAME: str = "report.html"
+DATA_DRIFT_SUMMARY_FILE_NAME: str = "summary.json"
+# Sample of the training data, saved next to the model in S3 under the same name
+DATA_DRIFT_REFERENCE_FILE_NAME: str = "reference.csv"
+DATA_DRIFT_REFERENCE_SAMPLE_SIZE: int = 20000
+DATA_DRIFT_RANDOM_STATE: int = 101
+# Smaller batches differ from the reference by chance alone
+DATA_DRIFT_MIN_CURRENT_ROWS: int = 2000
+# A column has drifted when its distance from the reference reaches this value
+DATA_DRIFT_COLUMN_THRESHOLD: float = 0.1
+# Retraining is triggered when at least this share of the columns has drifted
+DATA_DRIFT_SHARE_THRESHOLD: float = 0.3
+
 
 APP_HOST = "0.0.0.0"
 APP_PORT = 5000

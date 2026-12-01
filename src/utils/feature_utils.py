@@ -3,12 +3,13 @@ Feature handling shared by the training pipeline components, so that every step
 encodes and splits the data in exactly the same way.
 """
 import hashlib
+import os
 from typing import Iterable
 
 import pandas as pd
 from pandas import DataFrame, Series
 
-from src.constants import ID_COLUMNS
+from src.constants import DATA_DRIFT_RANDOM_STATE, ID_COLUMNS, TARGET_COLUMN
 
 GENDER_CODES = {"Female": 0, "Male": 1}
 VEHICLE_AGE_VALUES = ["< 1 Year", "1-2 Year", "> 2 Years"]
@@ -38,6 +39,17 @@ def encode_features(df: DataFrame) -> DataFrame:
     encoded["Vehicle_Age_gt_2_Years"] = (vehicle_age == "> 2 Years").astype(int)
     encoded["Vehicle_Damage_Yes"] = (vehicle_damage == "Yes").astype(int)
     return encoded
+
+
+def save_reference_sample(train_df: DataFrame, file_path: str, sample_size: int) -> None:
+    """
+    Saves a sample of the raw training features. New data is compared with this
+    sample to detect data drift.
+    """
+    features = train_df.drop(columns=ID_COLUMNS + [TARGET_COLUMN], errors="ignore")
+    sample = features.sample(n=min(sample_size, len(features)), random_state=DATA_DRIFT_RANDOM_STATE)
+    os.makedirs(os.path.dirname(file_path) or ".", exist_ok=True)
+    sample.to_csv(file_path, index=False)
 
 
 def holdout_mask(df: DataFrame, ratio: float, ignore_columns: Iterable[str]) -> Series:

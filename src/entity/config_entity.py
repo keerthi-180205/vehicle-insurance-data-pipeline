@@ -21,6 +21,9 @@ class DataIngestionConfig:
     training_file_path: str = os.path.join(data_ingestion_dir, DATA_INGESTION_INGESTED_DIR, TRAIN_FILE_NAME)
     testing_file_path: str = os.path.join(data_ingestion_dir, DATA_INGESTION_INGESTED_DIR, TEST_FILE_NAME)
     train_test_split_ratio: float = DATA_INGESTION_TRAIN_TEST_SPLIT_RATIO
+    reference_file_path: str = os.path.join(data_ingestion_dir, DATA_INGESTION_INGESTED_DIR,
+                                            DATA_DRIFT_REFERENCE_FILE_NAME)
+    reference_sample_size: int = DATA_DRIFT_REFERENCE_SAMPLE_SIZE
     collection_name:str = DATA_INGESTION_COLLECTION_NAME
 
 @dataclass
@@ -64,6 +67,18 @@ class ModelEvaluationConfig:
 class ModelPusherConfig:
     bucket_name: str = MODEL_BUCKET_NAME
     s3_model_key_path: str = MODEL_FILE_NAME
+    s3_reference_key_path: str = DATA_DRIFT_REFERENCE_FILE_NAME
+
+@dataclass
+class DataDriftConfig:
+    data_drift_dir: str = os.path.join(training_pipeline_config.artifact_dir, DATA_DRIFT_DIR_NAME)
+    report_file_path: str = os.path.join(data_drift_dir, DATA_DRIFT_REPORT_FILE_NAME)
+    summary_file_path: str = os.path.join(data_drift_dir, DATA_DRIFT_SUMMARY_FILE_NAME)
+    min_current_rows: int = DATA_DRIFT_MIN_CURRENT_ROWS
+    column_threshold: float = DATA_DRIFT_COLUMN_THRESHOLD
+    share_threshold: float = DATA_DRIFT_SHARE_THRESHOLD
+    bucket_name: str = MODEL_BUCKET_NAME
+    s3_reference_key_path: str = DATA_DRIFT_REFERENCE_FILE_NAME
 
 @dataclass
 class VehiclePredictorConfig:

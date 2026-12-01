@@ -5,6 +5,7 @@ from dataclasses import dataclass
 class DataIngestionArtifact:
     trained_file_path:str 
     test_file_path:str
+    reference_file_path:str
 
 
 @dataclass
@@ -38,8 +39,18 @@ class ModelEvaluationArtifact:
     changed_accuracy:float
     s3_model_path:str 
     trained_model_path:str
+    reference_file_path:str
 
 @dataclass
 class ModelPusherArtifact:
     bucket_name:str
     s3_model_path:str
+
+@dataclass
+class DataDriftArtifact:
+    drift_detected:bool
+    drifted_share:float
+    drifted_columns:list
+    column_scores:dict
+    report_file_path:str
+    summary_file_path:str

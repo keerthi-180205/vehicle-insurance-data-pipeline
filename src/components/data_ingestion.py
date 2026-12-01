@@ -4,7 +4,7 @@ import sys
 from pandas import DataFrame
 
 from src.constants import ID_COLUMNS, TARGET_COLUMN
-from src.utils.feature_utils import holdout_mask
+from src.utils.feature_utils import holdout_mask, save_reference_sample
 from src.entity.config_entity import DataIngestionConfig
 from src.entity.artifact_entity import DataIngestionArtifact
 from src.exception import MyException
@@ -74,6 +74,8 @@ class DataIngestion:
             logging.info(f"Exporting train and test file path.")
             train_set.to_csv(self.data_ingestion_config.training_file_path,index=False,header=True)
             test_set.to_csv(self.data_ingestion_config.testing_file_path,index=False,header=True)
+            save_reference_sample(train_set, self.data_ingestion_config.reference_file_path,
+                                  self.data_ingestion_config.reference_sample_size)
 
             logging.info(f"Exported train and test file path.")
         except Exception as e:
@@ -103,7 +105,8 @@ class DataIngestion:
             )
 
             data_ingestion_artifact = DataIngestionArtifact(trained_file_path=self.data_ingestion_config.training_file_path,
-            test_file_path=self.data_ingestion_config.testing_file_path)
+            test_file_path=self.data_ingestion_config.testing_file_path,
+            reference_file_path=self.data_ingestion_config.reference_file_path)
             
             logging.info(f"Data ingestion artifact: {data_ingestion_artifact}")
             return data_ingestion_artifact

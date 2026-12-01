@@ -28,6 +28,21 @@ categorical_columns:
   - Vehicle_Age
   - Vehicle_Damage
 
+# for data drift detection (codes such as Region_Code are compared as categories)
+drift_numerical_columns:
+  - Age
+  - Annual_Premium
+  - Vintage
+
+drift_categorical_columns:
+  - Gender
+  - Driving_License
+  - Region_Code
+  - Previously_Insured
+  - Vehicle_Age
+  - Vehicle_Damage
+  - Policy_Sales_Channel
+
 # for data transformation
 num_features:
   - Age

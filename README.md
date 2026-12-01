@@ -1,20 +1,22 @@
-# Vehicle Insurance Response Prediction — MLOps Pipeline
+# Drift-Aware MLOps Pipeline for Insurance Response Prediction
 
-Predicts whether a customer is likely to be interested in buying vehicle insurance. The project covers the full path from data in MongoDB to a trained model in AWS S3, served by a FastAPI web app and deployed to EC2 with GitHub Actions.
+Predicts whether a customer is likely to be interested in buying vehicle insurance. The project covers the full path from data in MongoDB to a trained model in AWS S3, served by a FastAPI web app and deployed to EC2 with GitHub Actions. It checks new data for drift with Evidently, retrains when drift is found, and replaces the model only if the new one is better.
 
 ## Results
 
-Dataset: 381,109 customer records, of which 12.3% responded positively. The metrics below come from a local training run, measured on a test set of 95,298 rows that is never used for training or tuning.
+Dataset: 381,109 customer records, of which 12.3% responded positively. The metrics below come from a training run on the data in MongoDB, measured on a test set of 95,298 rows that the run does not use for training or tuning.
 
-| Metric | Tuned threshold (0.75) | Default threshold (0.50) |
+| Metric | Tuned threshold (0.74) | Default threshold (0.50) |
 |---|---|---|
-| F1 | **0.451** | 0.426 |
-| Precision | 0.317 | 0.276 |
-| Recall | 0.782 | 0.932 |
+| F1 | **0.453** | 0.426 |
+| Precision | 0.315 | 0.276 |
+| Recall | 0.803 | 0.934 |
 
 ROC-AUC is 0.851 (it does not depend on the threshold).
 
-At the tuned threshold the model finds about 78% of interested customers, and the customers it flags respond about 2.6 times as often as average. Accuracy is not reported because predicting "no" for everyone would already score about 88%.
+At the tuned threshold the model finds about 80% of interested customers, and the customers it flags respond about 2.6 times as often as average. Accuracy is not reported because predicting "no" for everyone would already score about 88%.
+
+In the same run, the new model replaced the previous one in S3 because it raised F1 on this test set from 0.427 to 0.453. The previous model was trained with a random split, so it had probably seen part of this test set.
 
 ## How it works
 
@@ -27,16 +29,19 @@ flowchart LR
     E --> F[Evaluation]
     F -->|accepted| G[(S3 model)]
     G --> H[FastAPI app]
+    N[New data] --> M{Drift check}
+    G -.reference data.-> M
+    M -->|drift| B
 ```
 
 | Stage | What it does |
 |---|---|
-| Ingestion | Exports the MongoDB collection and splits it into training (about 75%) and test (about 25%) data |
+| Ingestion | Exports the MongoDB collection, splits it into training (about 75%) and test (about 25%) data, and saves a reference sample of the training data |
 | Validation | Checks the number of columns and that the required columns are present |
 | Transformation | Encodes categories, holds out 20% of the training data for validation, scales numeric features, and applies SMOTEENN to the remaining training data |
 | Training | Trains a random forest, picks the decision threshold with the best validation F1, and fails the run if that F1 is below 0.35 |
 | Evaluation | Scores the new model and the current S3 model on the same test set |
-| Push | Uploads the new model to S3 if it was accepted |
+| Push | Uploads the new model and its reference data to S3 if the model was accepted |
 
 ### Evaluation rules
 
@@ -45,9 +50,43 @@ flowchart LR
 - **Promotion gate.** A new model replaces the current one only if its F1 is more than 0.02 higher. If there is no current model, the new one is accepted.
 - **Fail closed.** If S3 cannot be checked, the run stops instead of promoting the new model.
 
+## Drift monitoring
+
+`monitor.py` compares a batch of new data with a sample of the data the current model was trained on.
+
+1. Each of the 10 input columns is compared using [Evidently](https://github.com/evidentlyai/evidently): normalised Wasserstein distance for numerical columns and Jensen-Shannon distance for categorical ones.
+2. A column has drifted when its distance is at least 0.1.
+3. When at least 30% of the columns have drifted, the training pipeline runs.
+4. The retrained model goes through the same promotion gate as any other.
+
+A batch needs at least 2,000 rows, because smaller random samples can look different by chance.
+
+```bash
+python monitor.py --current new_batch.csv
+```
+
+By default the reference data comes from S3. Use `--reference <file>` for a local file and `--check-only` to report drift without retraining. Retraining reads from MongoDB, so add the new records, with their actual responses, to the collection first. Each check saves an HTML report and a JSON summary under `artifact/<timestamp>/data_drift/`.
+
+### Try it without any cloud services
+
+```bash
+python simulate_drift.py
+```
+
+```bash
+python monitor.py --current artifact/drift_demo/drifted_batch.csv --reference artifact/drift_demo/reference.csv --check-only
+```
+
+The drift here is **simulated**: the dataset does not change over time, so the script alters four columns of 5,000 rows (age, annual premium, vehicle damage and vehicle age).
+
+| Batch | Columns drifted | Retraining triggered |
+|---|---|---|
+| `stable_batch.csv` (unchanged rows) | 0 of 10 | No |
+| `drifted_batch.csv` (four columns altered) | 4 of 10 | Yes |
+
 ## Tech stack
 
-Python 3.10, scikit-learn, imbalanced-learn, pandas, FastAPI, MongoDB Atlas, AWS (S3, ECR, EC2), Docker and GitHub Actions.
+Python 3.10, scikit-learn, imbalanced-learn, pandas, Evidently, FastAPI, MongoDB Atlas, AWS (S3, ECR, EC2), Docker and GitHub Actions.
 
 ## Getting started
 
@@ -110,7 +149,9 @@ A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml)
 .
 ├── app.py                  FastAPI app
 ├── demo.py                 Runs the training pipeline
-├── config/schema.yaml      Expected columns and scaling settings
+├── monitor.py              Checks new data for drift and retrains
+├── simulate_drift.py       Creates demo data for the drift check
+├── config/schema.yaml      Expected columns, scaling and drift settings
 ├── src/
 │   ├── components/         One module per pipeline stage
 │   ├── pipline/            Training and prediction pipelines
@@ -134,12 +175,13 @@ A push to `main` runs [`.github/workflows/aws.yaml`](.github/workflows/aws.yaml)
 - Each accepted model overwrites the previous one in S3.
 - A deployment causes a short outage, and a failed one is not rolled back automatically.
 - Data validation does not check types, value ranges or missing values.
-- Dependencies are not version-pinned, and there are no automated tests.
+- Most dependencies are not version-pinned, and there are no automated tests.
+- Drift checks are started by hand, and the app does not record prediction inputs, so new data has to be collected separately.
+- If a retrained model is rejected, the reference data stays the same, so the same drift triggers retraining again.
 
 ## Roadmap
 
-- Data drift detection with Evidently
-- Automatic retraining when drift exceeds a threshold
+- Scheduled drift checks on logged prediction inputs
 - Model versioning with stored metrics
 - Fixes for the limitations above
 

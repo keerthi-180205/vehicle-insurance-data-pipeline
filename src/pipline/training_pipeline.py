@@ -1,4 +1,5 @@
 import sys
+from typing import Optional
 from src.exception import MyException
 from src.logger import logging
 
@@ -126,9 +127,10 @@ class TrainPipeline:
             raise MyException(e, sys)
 
 
-    def run_pipeline(self, ) -> None:
+    def run_pipeline(self, ) -> Optional[ModelPusherArtifact]:
         """
-        This method of TrainPipeline class is responsible for running complete pipeline
+        This method of TrainPipeline class is responsible for running complete pipeline.
+        Returns None when the new model is not accepted.
         """
         try:
             data_ingestion_artifact = self.start_data_ingestion()
@@ -142,6 +144,7 @@ class TrainPipeline:
                 logging.info(f"Model not accepted.")
                 return None
             model_pusher_artifact = self.start_model_pusher(model_evaluation_artifact=model_evaluation_artifact)
-            
+            return model_pusher_artifact
+
         except Exception as e:
             raise MyException(e, sys)
