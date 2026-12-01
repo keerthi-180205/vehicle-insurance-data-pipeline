@@ -1,4 +1,5 @@
 import sys
+from typing import Optional
 
 import pandas as pd
 from pandas import DataFrame
@@ -18,13 +19,17 @@ class TargetValueMapping:
         return dict(zip(mapping_response.values(),mapping_response.keys()))
 
 class MyModel:
-    def __init__(self, preprocessing_object: Pipeline, trained_model_object: object):
+    def __init__(self, preprocessing_object: Pipeline, trained_model_object: object,
+                 threshold: Optional[float] = None):
         """
         :param preprocessing_object: Input Object of preprocesser
-        :param trained_model_object: Input Object of trained model 
+        :param trained_model_object: Input Object of trained model
+        :param threshold: Probability at or above which the prediction is positive.
+                          When not given, the model's own predict method is used.
         """
         self.preprocessing_object = preprocessing_object
         self.trained_model_object = trained_model_object
+        self.threshold = threshold
 
     def predict(self, dataframe: pd.DataFrame) -> DataFrame:
         """
@@ -39,9 +44,13 @@ class MyModel:
 
             # Step 2: Perform prediction using the trained model
             logging.info("Using the trained model to get predictions")
-            predictions = self.trained_model_object.predict(transformed_feature)
+            # Models saved before the threshold was introduced do not have the attribute
+            threshold = getattr(self, "threshold", None)
+            if threshold is None:
+                return self.trained_model_object.predict(transformed_feature)
 
-            return predictions
+            probabilities = self.trained_model_object.predict_proba(transformed_feature)[:, 1]
+            return (probabilities >= threshold).astype(int)
 
         except Exception as e:
             logging.error("Error occurred in predict method", exc_info=True)

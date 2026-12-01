@@ -22,11 +22,11 @@ class Proj1Estimator:
 
 
     def is_model_present(self,model_path):
-        try:
-            return self.s3.s3_key_path_available(bucket_name=self.bucket_name, s3_key=model_path)
-        except MyException as e:
-            print(e)
-            return False
+        """
+        Returns False only when S3 was reached and the model is not there.
+        Access and network errors are raised, so they are never mistaken for "no model".
+        """
+        return self.s3.s3_key_path_available(bucket_name=self.bucket_name, s3_key=model_path)
 
     def load_model(self,)->MyModel:
         """

@@ -39,8 +39,7 @@ class SimpleStorageService:
         """
         try:
             bucket = self.get_bucket(bucket_name)
-            file_objects = [file_object for file_object in bucket.objects.filter(Prefix=s3_key)]
-            return len(file_objects) > 0
+            return any(file_object.key == s3_key for file_object in bucket.objects.filter(Prefix=s3_key))
         except Exception as e:
             raise MyException(e, sys)
 

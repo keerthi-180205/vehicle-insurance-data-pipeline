@@ -3,7 +3,7 @@ from typing import Tuple
 
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
+from sklearn.metrics import f1_score, precision_recall_curve, precision_score, recall_score
 
 from src.exception import MyException
 from src.logger import logging
@@ -22,20 +22,32 @@ class ModelTrainer:
         self.data_transformation_artifact = data_transformation_artifact
         self.model_trainer_config = model_trainer_config
 
-    def get_model_object_and_report(self, train: np.array, test: np.array) -> Tuple[object, object]:
+    @staticmethod
+    def find_best_threshold(y_true: np.ndarray, probabilities: np.ndarray) -> float:
+        """
+        Returns the probability threshold that gives the highest F1 score.
+        A row is predicted positive when its probability is >= the threshold.
+        """
+        precision, recall, thresholds = precision_recall_curve(y_true, probabilities)
+        # The last precision/recall pair has no matching threshold
+        precision, recall = precision[:-1], recall[:-1]
+        f1 = 2 * precision * recall / np.maximum(precision + recall, 1e-12)
+        return float(thresholds[np.argmax(f1)])
+
+    def get_model_object_and_report(self, train: np.array, valid: np.array) -> Tuple[object, ClassificationMetricArtifact]:
         """
         Method Name :   get_model_object_and_report
-        Description :   This function trains a RandomForestClassifier with specified parameters
-        
-        Output      :   Returns metric artifact object and trained model object
+        Description :   This function trains a RandomForestClassifier with specified parameters,
+                        then picks the decision threshold on the validation data
+
+        Output      :   Returns trained model object and its validation metric artifact
         On Failure  :   Write an exception log and then raise an exception
         """
         try:
             logging.info("Training RandomForestClassifier with specified parameters")
 
-            # Splitting the train and test data into features and target variables
-            x_train, y_train, x_test, y_test = train[:, :-1], train[:, -1], test[:, :-1], test[:, -1]
-            logging.info("train-test split done.")
+            # Splitting the train and validation data into features and target variables
+            x_train, y_train, x_valid, y_valid = train[:, :-1], train[:, -1], valid[:, :-1], valid[:, -1]
 
             # Initialize RandomForestClassifier with specified parameters
             model = RandomForestClassifier(
@@ -52,17 +64,20 @@ class ModelTrainer:
             model.fit(x_train, y_train)
             logging.info("Model training done.")
 
-            # Predictions and evaluation metrics
-            y_pred = model.predict(x_test)
-            accuracy = accuracy_score(y_test, y_pred)
-            f1 = f1_score(y_test, y_pred)
-            precision = precision_score(y_test, y_pred)
-            recall = recall_score(y_test, y_pred)
+            # Threshold and metrics come from validation data, which has the real class balance
+            probabilities = model.predict_proba(x_valid)[:, 1]
+            threshold = self.find_best_threshold(y_valid, probabilities)
+            y_pred = (probabilities >= threshold).astype(int)
 
             # Creating metric artifact
-            metric_artifact = ClassificationMetricArtifact(f1_score=f1, precision_score=precision, recall_score=recall)
+            metric_artifact = ClassificationMetricArtifact(
+                f1_score=f1_score(y_valid, y_pred),
+                precision_score=precision_score(y_valid, y_pred),
+                recall_score=recall_score(y_valid, y_pred),
+                decision_threshold=threshold
+            )
             return model, metric_artifact
-        
+
         except Exception as e:
             raise MyException(e, sys) from e
 
@@ -71,34 +86,34 @@ class ModelTrainer:
         """
         Method Name :   initiate_model_trainer
         Description :   This function initiates the model training steps
-        
+
         Output      :   Returns model trainer artifact
         On Failure  :   Write an exception log and then raise an exception
         """
         try:
             print("------------------------------------------------------------------------------------------------")
             print("Starting Model Trainer Component")
-            # Load transformed train and test data
+            # Load transformed train and validation data
             train_arr = load_numpy_array_data(file_path=self.data_transformation_artifact.transformed_train_file_path)
-            test_arr = load_numpy_array_data(file_path=self.data_transformation_artifact.transformed_test_file_path)
-            logging.info("train-test data loaded")
-            
+            valid_arr = load_numpy_array_data(file_path=self.data_transformation_artifact.transformed_valid_file_path)
+            logging.info("train and validation data loaded")
+
             # Train model and get metrics
-            trained_model, metric_artifact = self.get_model_object_and_report(train=train_arr, test=test_arr)
-            logging.info("Model object and artifact loaded.")
-            
+            trained_model, metric_artifact = self.get_model_object_and_report(train=train_arr, valid=valid_arr)
+            logging.info(f"Validation metrics: {metric_artifact}")
+
             # Load preprocessing object
             preprocessing_obj = load_object(file_path=self.data_transformation_artifact.transformed_object_file_path)
             logging.info("Preprocessing obj loaded.")
 
-            # Check if the model's accuracy meets the expected threshold
-            if accuracy_score(train_arr[:, -1], trained_model.predict(train_arr[:, :-1])) < self.model_trainer_config.expected_accuracy:
-                logging.info("No model found with score above the base score")
-                raise Exception("No model found with score above the base score")
+            # Check if the model's validation F1 score meets the expected minimum
+            if metric_artifact.f1_score < self.model_trainer_config.expected_f1_score:
+                raise Exception(f"Validation F1 score {metric_artifact.f1_score:.4f} is below the minimum "
+                                f"{self.model_trainer_config.expected_f1_score}")
 
             # Save the final model object that includes both preprocessing and the trained model
-            logging.info("Saving new model as performace is better than previous one.")
-            my_model = MyModel(preprocessing_object=preprocessing_obj, trained_model_object=trained_model)
+            my_model = MyModel(preprocessing_object=preprocessing_obj, trained_model_object=trained_model,
+                               threshold=metric_artifact.decision_threshold)
             save_object(self.model_trainer_config.trained_model_file_path, my_model)
             logging.info("Saved final model object that includes both preprocessing and the trained model")
 
@@ -109,6 +124,6 @@ class ModelTrainer:
             )
             logging.info(f"Model trainer artifact: {model_trainer_artifact}")
             return model_trainer_artifact
-        
+
         except Exception as e:
             raise MyException(e, sys) from e

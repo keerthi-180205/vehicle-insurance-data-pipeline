@@ -2,8 +2,9 @@ import os
 import sys
 
 from pandas import DataFrame
-from sklearn.model_selection import train_test_split
 
+from src.constants import ID_COLUMNS, TARGET_COLUMN
+from src.utils.feature_utils import holdout_mask
 from src.entity.config_entity import DataIngestionConfig
 from src.entity.artifact_entity import DataIngestionArtifact
 from src.exception import MyException
@@ -48,16 +49,22 @@ class DataIngestion:
     def split_data_as_train_test(self,dataframe: DataFrame) ->None:
         """
         Method Name :   split_data_as_train_test
-        Description :   This method splits the dataframe into train set and test set based on split ratio 
-        
+        Description :   This method splits the dataframe into train set and a fixed holdout (test) set.
+                        A row stays on the same side in every run, so no model is ever
+                        evaluated on rows that it or an earlier model was trained on.
+
         Output      :   Folder is created in s3 bucket
         On Failure  :   Write an exception log and then raise an exception
         """
         logging.info("Entered split_data_as_train_test method of Data_Ingestion class")
 
         try:
-            train_set, test_set = train_test_split(dataframe, test_size=self.data_ingestion_config.train_test_split_ratio)
-            logging.info("Performed train test split on the dataframe")
+            is_holdout = holdout_mask(dataframe, ratio=self.data_ingestion_config.train_test_split_ratio,
+                                      ignore_columns=ID_COLUMNS + [TARGET_COLUMN])
+            train_set, test_set = dataframe[~is_holdout], dataframe[is_holdout]
+            if train_set.empty or test_set.empty:
+                raise ValueError(f"Split left an empty set: train={len(train_set)}, test={len(test_set)}")
+            logging.info(f"Performed train test split on the dataframe: train={len(train_set)}, test={len(test_set)}")
             logging.info(
                 "Exited split_data_as_train_test method of Data_Ingestion class"
             )
